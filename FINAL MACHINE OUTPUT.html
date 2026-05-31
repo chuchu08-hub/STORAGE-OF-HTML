@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interpolating Polynomial Solver</title>
+  <style>
+:root {
+  --bg: #f6efe5;
+  --bg-accent: #f3d7a6;
+  --panel: rgba(255, 252, 247, 0.82);
+  --panel-strong: #fffaf2;
+  --text: #1e2430;
+  --muted: #5f6470;
+  --line: rgba(30, 36, 48, 0.1);
+  --primary: #1640d6;
+  --primary-soft: rgba(22, 64, 214, 0.12);
+  --gold: #cc8b1d;
+  --rose: #c24568;
+  --success: #0f8a63;
+  --shadow: 0 22px 70px rgba(66, 44, 20, 0.12);
+  --radius: 24px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Trebuchet MS", "Avenir Next", "Segoe UI", sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(circle at top left, rgba(255, 226, 180, 0.9), transparent 28%),
+    radial-gradient(circle at right 20%, rgba(231, 190, 146, 0.8), transparent 20%),
+    linear-gradient(135deg, #fff5e6, var(--bg));
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(22, 64, 214, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(22, 64, 214, 0.04) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.5), transparent 80%);
+}
+
+.page-shell {
+  width: min(1380px, calc(100% - 32px));
+  margin: 10px auto 20px;
+}
+
+.hero {
+  display: flex;
+  justify-content: flex-start;
+  gap: 24px;
+  align-items: end;
+  padding: 24px 4px 20px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 0.78rem;
+  color: var(--rose);
+  font-weight: 700;
+}
+
+h1, h2, h3, p {
+  margin-top: 0;
+}
+
+h1 {
+  font-size: clamp(2.6rem, 5vw, 4.8rem);
+  line-height: 0.95;
+  margin-bottom: 12px;
+}
+
+.hero-text {
+  max-width: 720px;
+  color: var(--muted);
+  font-size: 1.02rem;
+  line-height: 1.6;
+}
+
+
+.grid-layout {
+  display:flex;
+  flex-direction:column;
+  gap:20px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(14px);
+  overflow: hidden;
+}
+
+.panel-form,
+.panel-results {
+  padding: 24px;
+}
+
+.panel-graph {
+  grid-column: 1 / -1;
+  padding: 24px;
+}
+
+.panel-heading p {
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.mode-switch {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 20px 0 18px;
+}
+
+.mode-btn,
+.primary-btn,
+.ghost-btn,
+select,
+input,
+textarea {
+  font: inherit;
+}
+
+.mode-btn {
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.76);
+  border-radius: 16px;
+  padding: 13px 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 180ms ease, background 180ms ease, border-color 180ms ease;
+}
+
+.mode-btn.active {
+  background: linear-gradient(135deg, #1038bc, #2c61ff);
+  color: white;
+  border-color: transparent;
+  transform: translateY(-1px);
+}
+
+.mode-panel {
+  display: none;
+  animation: rise 280ms ease;
+}
+
+.mode-panel.active {
+  display: block;
+}
+
+label {
+  display: block;
+  margin: 14px 0 8px;
+  font-weight: 700;
+}
+
+textarea,
+input,
+select {
+  width: 100%;
+  border: 1px solid rgba(30, 36, 48, 0.12);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.8);
+  padding: 14px 16px;
+  color: var(--text);
+}
+
+textarea,
+input[type="text"] {
+  font-family: Consolas, "Courier New", monospace;
+}
+
+textarea {
+  min-height: 150px;
+  resize: vertical;
+}
+
+.helper {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.method-box {
+  margin-top: 22px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(22, 64, 214, 0.08), rgba(204, 139, 29, 0.08));
+}
+
+.method-list {
+  display: grid;
+  gap: 10px;
+}
+
+.method-list label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-weight: 500;
+}
+
+.action-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.primary-btn,
+.ghost-btn {
+  padding: 14px 18px;
+  border-radius: 16px;
+  cursor: pointer;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.primary-btn {
+  background: linear-gradient(135deg, #1640d6, #2f74ff);
+  color: white;
+}
+
+.ghost-btn {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: var(--line);
+}
+
+.status-box {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(15, 138, 99, 0.08);
+  color: #0d6d4f;
+  font-weight: 500;
+}
+
+.precision-note {
+  margin-bottom: 0;
+}
+
+.status-box.error {
+  background: rgba(194, 69, 104, 0.1);
+  color: #8d1e44;
+}
+
+.summary-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 8px 0 18px;
+}
+
+.summary-card,
+.result-card {
+  background: var(--panel-strong);
+  border: 1px solid rgba(30, 36, 48, 0.08);
+  border-radius: 20px;
+}
+
+.summary-card {
+  padding: 16px;
+}
+
+.summary-card strong {
+  display: block;
+  font-size: 1.6rem;
+  margin-top: 8px;
+}
+
+.summary-card span {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.stack {
+  display: grid;
+  gap: 14px;
+}
+
+.result-card {
+  padding: 18px;
+}
+
+.result-card h3 {
+  margin-bottom: 10px;
+}
+
+.pill {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.poly-block,
+.table-scroll {
+  margin-top: 12px;
+  border-radius: 16px;
+  background: rgba(21, 28, 40, 0.96);
+  color: #eff4ff;
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-family: Consolas, "Courier New", monospace;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.stats-grid div {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(22, 64, 214, 0.06);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.92rem;
+}
+
+th,
+td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255, 253, 250, 0.9), rgba(247, 240, 231, 0.94));
+  border: 1px solid rgba(30, 36, 48, 0.08);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+  color: var(--muted);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+}
+
+
+
+.method-tabs{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-top:14px;
+  margin-bottom:6px;
+}
+
+.method-tab{
+  border:1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.05);
+  color:#dbe7ff;
+  border-radius:999px;
+  padding:11px 18px;
+  cursor:pointer;
+  font-weight:700;
+  letter-spacing:0.02em;
+  transition:transform 0.2s ease,border-color 0.2s ease,background 0.2s ease,box-shadow 0.2s ease;
+}
+
+.method-tab:hover{
+  transform:translateY(-1px);
+  border-color:rgba(121,224,255,0.38);
+  box-shadow:0 10px 28px rgba(3,8,24,0.22);
+}
+
+.method-tab.active{
+  background:linear-gradient(135deg,#79e0ff,#8b5cf6);
+  border-color:transparent;
+  color:#081122;
+  box-shadow:0 14px 34px rgba(121,224,255,0.22);
+}
+
+
+
+.panel-heading-controls{
+  margin-top:18px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+.requirements-box {
+  margin-top: 18px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(30, 36, 48, 0.1);
+}
+
+.requirements-box h3 {
+  margin-bottom: 10px;
+}
+
+.requirements-box ul {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.requirements-box li {
+  margin: 6px 0;
+}
+
+
+
+
+.page-shell,
+.app{
+  max-width:1800px !important;
+  width:98% !important;
+}
+
+.grid-layout {
+  display:flex;
+  flex-direction:column;
+  gap:20px;
+}
+
+.panel-graph{
+  grid-column:1 / -1 !important;
+}
+
+canvas{
+  min-height:620px;
+}
+
+.summary-cards{
+  grid-template-columns:repeat(3,1fr);
+}
+
+
+.panel,
+.panel-form,
+.panel-results,
+.panel-graph{
+  width:100% !important;
+  max-width:100% !important;
+}
+
+.summary-cards{
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+}
+
+
+}
+
+@media (max-width: 1024px) {
+  .grid-layout {
+  display:flex;
+  flex-direction:column;
+  gap:20px;
+}
+
+  .hero {
+    flex-direction: column;
+    align-items: start;
+  }
+}
+
+@media (max-width: 680px) {
+  .page-shell {
+    width: min(100% - 20px, 1380px);
+    margin-top: 12px;
+  }
+
+  .panel-form,
+  .panel-results,
+  .panel-graph {
+    padding: 18px;
+  }
+
+  .mode-switch,
+  .two-col,
+  .action-row {
+    grid-template-columns: 1fr;
+    flex-direction: column;
+  }
+}
+  
+
+/* ===== Overall formatting fixes ===== */
+html {
+  scroll-behavior: smooth;
+}
+
+button,
+input,
+textarea,
+select {
+  outline-color: rgba(22, 64, 214, 0.35);
+}
+
+.hero-copy {
+  min-width: 0;
+}
+
+.hero-text {
+  max-width: 760px;
+}
+
+.panel-heading h2 {
+  margin-bottom: 8px;
+}
+
+.panel-heading p {
+  margin-bottom: 0;
+}
+
+.method-box h3 {
+  margin-bottom: 12px;
+}
+
+.method-list input {
+  width: auto;
+  accent-color: var(--primary);
+}
+
+.mode-btn:focus-visible,
+.primary-btn:focus-visible,
+.ghost-btn:focus-visible {
+  outline: 3px solid rgba(22, 64, 214, 0.22);
+  outline-offset: 2px;
+}
+
+.primary-btn,
+.ghost-btn,
+.mode-btn {
+  min-height: 48px;
+}
+
+.summary-card strong {
+  overflow-wrap: anywhere;
+  line-height: 1.18;
+}
+
+.result-card h3 {
+  margin-top: 10px;
+}
+
+.poly-block {
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.table-scroll {
+  max-height: 420px;
+  overflow: auto;
+}
+
+.table-scroll table {
+  min-width: 620px;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  background: rgba(21, 28, 40, 0.98);
+  z-index: 1;
+}
+
+canvas {
+  min-height: 360px;
+}
+
+@media (max-width: 860px) {
+  .hero-badge {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .mode-switch {
+    grid-template-columns: 1fr;
+  }
+
+  h1 {
+    font-size: clamp(2.2rem, 13vw, 3.6rem);
+  }
+}
+
+@media (max-width: 520px) {
+  .hero {
+    gap: 14px;
+    padding-top: 14px;
+  }
+
+  .hero-badge {
+    grid-template-columns: 1fr;
+  }
+
+  .summary-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .panel-form,
+  .panel-results,
+  .panel-graph {
+    padding: 14px;
+    border-radius: 18px;
+  }
+
+  .grid-layout {
+    gap: 14px;
+  }
+
+  .poly-block,
+  .table-scroll {
+    padding: 12px;
+    font-size: 0.82rem;
+  }
+}
+
+  
+/* ===== Easy-to-use clean layout override ===== */
+body{
+  overflow-x:hidden;
+}
+
+.page-shell{
+  width:min(1180px, calc(100% - 28px)) !important;
+  margin:18px auto 34px !important;
+}
+
+.hero{
+  display:block !important;
+  padding:20px 0 14px !important;
+}
+
+.hero-copy{
+  max-width:100% !important;
+}
+
+h1{
+  font-size:clamp(2rem, 5vw, 3.4rem) !important;
+  line-height:1.05 !important;
+  margin-bottom:12px !important;
+}
+
+.hero-text{
+  max-width:900px !important;
+  font-size:1rem !important;
+}
+
+.requirements-box{
+  margin-top:16px !important;
+  padding:16px 18px !important;
+}
+
+.grid-layout{
+  display:flex !important;
+  flex-direction:column !important;
+  gap:18px !important;
+}
+
+.panel{
+  width:100% !important;
+  overflow:visible !important;
+}
+
+.panel-form,
+.panel-results,
+.panel-graph{
+  padding:22px !important;
+}
+
+.panel-heading{
+  margin-bottom:14px !important;
+}
+
+.panel-heading p{
+  margin-bottom:0 !important;
+}
+
+.mode-switch{
+  display:flex !important;
+  flex-wrap:wrap !important;
+  gap:10px !important;
+  margin:12px 0 16px !important;
+}
+
+.mode-btn,
+.method-tab{
+  flex:1 1 210px !important;
+  min-height:46px !important;
+  text-align:center !important;
+}
+
+.mode-panel{
+  padding:16px !important;
+  border:1px solid rgba(30,36,48,0.09) !important;
+  border-radius:20px !important;
+  background:rgba(255,255,255,0.48) !important;
+}
+
+.two-col{
+  display:grid !important;
+  grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)) !important;
+  gap:14px !important;
+}
+
+textarea{
+  min-height:130px !important;
+}
+
+input,
+textarea,
+select{
+  font-size:15px !important;
+}
+
+.method-box{
+  margin-top:18px !important;
+  padding:16px !important;
+  border-radius:20px !important;
+  background:linear-gradient(135deg, rgba(22,64,214,0.08), rgba(204,139,29,0.08)) !important;
+  border:1px solid rgba(30,36,48,0.1) !important;
+}
+
+.method-box h3{
+  margin-bottom:8px !important;
+}
+
+.method-tabs{
+  display:flex !important;
+  flex-wrap:wrap !important;
+  gap:10px !important;
+}
+
+.method-tab{
+  border:1px solid var(--line) !important;
+  background:rgba(255,255,255,0.78) !important;
+  color:var(--text) !important;
+  border-radius:999px !important;
+  padding:12px 16px !important;
+  box-shadow:none !important;
+}
+
+.method-tab.active{
+  background:linear-gradient(135deg,#1038bc,#2c61ff) !important;
+  color:#fff !important;
+  border-color:transparent !important;
+}
+
+.action-row{
+  display:flex !important;
+  flex-wrap:wrap !important;
+  gap:12px !important;
+}
+
+.primary-btn,
+.ghost-btn{
+  flex:1 1 220px !important;
+  min-height:48px !important;
+}
+
+.status-box{
+  margin-top:16px !important;
+}
+
+.summary-cards{
+  display:grid !important;
+  grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)) !important;
+  gap:12px !important;
+}
+
+.summary-card strong{
+  font-size:1.15rem !important;
+  line-height:1.25 !important;
+  overflow-wrap:anywhere !important;
+}
+
+.stack{
+  display:grid !important;
+  gap:14px !important;
+}
+
+.result-card{
+  padding:16px !important;
+}
+
+.poly-block,
+.table-scroll{
+  max-width:100% !important;
+  overflow-x:auto !important;
+  white-space:normal !important;
+  word-break:break-word !important;
+}
+
+.poly-block{
+  line-height:1.55 !important;
+}
+
+.table-scroll table{
+  min-width:720px !important;
+}
+
+.panel-graph canvas{
+  min-height:360px !important;
+  max-height:560px !important;
+}
+
+.legend{
+  margin-top:12px !important;
+}
+
+@media (max-width:720px){
+  .page-shell{
+    width:min(100% - 18px, 1180px) !important;
+    margin-top:10px !important;
+  }
+
+  .panel-form,
+  .panel-results,
+  .panel-graph{
+    padding:16px !important;
+  }
+
+  .mode-btn,
+  .method-tab,
+  .primary-btn,
+  .ghost-btn{
+    flex-basis:100% !important;
+  }
+
+  .requirements-box ul{
+    padding-left:18px !important;
+  }
+}
+
+</style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Numerical Analysis Project</p>
+        <h1>Interpolating Polynomial Solver</h1>
+        <p class="hero-text">
+          Build interpolating polynomials from raw points, selected x-values, or a function.
+          Compare three classic methods and visualize how the polynomial behaves.
+        </p>
+      </div>
+    </header>
+
+    <main class="grid-layout">
+      <section class="panel panel-form">
+        <div class="panel-heading">
+          <h2>Instructions and Inputs</h2>
+          <p>Follow the steps below: choose an input option, enter the required values, choose an interpolation method, then click Step 3: Solve Polynomial.</p>
+        </div>
+
+        <div class="panel-heading-controls">
+          <p class="helper" style="margin-top:10px;margin-bottom:10px;">
+            Step 1: Choose your input option
+          </p>
+
+          <div class="mode-switch" role="tablist" aria-label="Input mode">
+            <button class="mode-btn active" data-mode="points">Points</button>
+            <button class="mode-btn" data-mode="xfunc">x Values + Function</button>
+            <button class="mode-btn" data-mode="funcauto">Function + Auto Nodes</button>
+          </div>
+        </div>
+
+        <div class="mode-panel active" data-panel="points">
+          <label for="pointsInput">Enter points as x, y pairs, one per line</label>
+          <textarea id="pointsInput" spellcheck="false">-2, -3
+-1, 1
+1, 3
+2, 11</textarea>
+          <p class="helper">Example format: -2, -3 or -2 -3. Scientific notation is also accepted.</p>
+        </div>
+
+        <div class="mode-panel" data-panel="xfunc">
+          <label for="xValuesInput">Enter x-values separated by commas, spaces, or new lines</label>
+          <textarea id="xValuesInput" spellcheck="false">-2
+-1
+0
+1
+2</textarea>
+
+          <label for="sampledFunctionInput">Function expression f(x)</label>
+          <input id="sampledFunctionInput" type="text" value="sin(x) + x^2 / 3">
+          <p class="helper">Use expressions like `sin(x)`, `exp(x)`, `sqrt(x+4)`, `log(x+2)`, or `x^3 - 2*x + 1`.</p>
+        </div>
+
+        <div class="mode-panel" data-panel="funcauto">
+          <label for="autoFunctionInput">Function expression f(x)</label>
+          <input id="autoFunctionInput" type="text" value="cos(x) + x">
+
+          <div class="two-col">
+            <div>
+              <label for="intervalStart">Interval start</label>
+              <input id="intervalStart" type="text" value="-3">
+            </div>
+            <div>
+              <label for="intervalEnd">Interval end</label>
+              <input id="intervalEnd" type="text" value="3">
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div>
+              <label for="nodeCount">Number of nodes</label>
+              <input id="nodeCount" type="number" min="2" value="6">
+            </div>
+            <div>
+              <label for="nodeType">Node type</label>
+              <select id="nodeType">
+                <option value="equally-spaced">Equally spaced</option>
+                <option value="chebyshev">Chebyshev</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        
+<div class="method-box" style="background:linear-gradient(180deg, rgba(14,24,52,0.92), rgba(8,15,33,0.94)); border:1px solid rgba(121,224,255,0.18);">
+  <h3>Step 2: Choose Interpolation Method</h3>
+  <p class="helper" style="margin-bottom:10px;">Select one method tab. The result will update when you click Solve Polynomial.</p>
+  <div class="method-tabs" role="tablist">
+    <button class="method-tab active" data-method="lagrange">Lagrange Form</button>
+    <button class="method-tab" data-method="newton">Newton Divided Difference</button>
+    <button class="method-tab" data-method="vandermonde">Vandermonde System</button>
+  </div>
+</div>
+
+        <p class="helper" style="margin-top:18px;margin-bottom:8px;">Step 3 Action Area</p>
+        <div class="action-row">
+          <button id="computeBtn" class="primary-btn">Step 3: Solve Polynomial</button>
+          <button id="loadDemoBtn" class="ghost-btn">Load Example</button>
+        </div>
+
+        <p class="helper precision-note">
+          Note: This browser-based program runs directly on any laptop with a modern browser and does not require app installation.
+        </p>
+
+        <div id="statusBox" class="status-box" aria-live="polite">
+          System ready. Enter values, choose a method tab, then click Step 3: Solve Polynomial.
+        </div>
+      </section>
+
+      <section class="panel panel-results">
+        <div class="panel-heading">
+          <h2>Results</h2>
+          <p>The computed polynomial, method form, and important details will appear here.</p>
+        </div>
+
+        <div id="summaryCards" class="summary-cards"></div>
+        <div id="methodResults" class="stack"></div>
+      </section>
+
+      <section class="panel panel-graph">
+        <div class="panel-heading">
+          <h2>Graph</h2>
+          <p>When a function is provided, the graph compares the actual function and the interpolating polynomial.</p>
+        </div>
+
+        <canvas id="graphCanvas" width="980" height="520"></canvas>
+        <div id="graphLegend" class="legend"></div>
+      </section>
+    </main>
+  </div>
+  <script>
+"use strict";
+
+const EPS = 1e-12;
+const modeButtons = [...document.querySelectorAll(".mode-btn")];
+const modePanels = [...document.querySelectorAll(".mode-panel")];
+const computeBtn = document.getElementById("computeBtn");
+const loadDemoBtn = document.getElementById("loadDemoBtn");
+const statusBox = document.getElementById("statusBox");
+const summaryCards = document.getElementById("summaryCards");
+const methodResults = document.getElementById("methodResults");
+const graphCanvas = document.getElementById("graphCanvas");
+const legend = document.getElementById("graphLegend");
+
+let currentResult = null;
+
+modeButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    modeButtons.forEach((btn) => btn.classList.toggle("active", btn === button));
+    modePanels.forEach((panel) => panel.classList.toggle("active", panel.dataset.panel === button.dataset.mode));
+  });
+});
+
+loadDemoBtn.addEventListener("click", () => { loadRandomDemo(); runInterpolation(); });
+computeBtn.addEventListener("click", runInterpolation);
+
+document.querySelectorAll(".method-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".method-tab").forEach((t) => t.classList.remove("active"));
+    tab.classList.add("active");
+    if (currentResult) {
+      runInterpolation();
+    }
+  });
+});
+
+window.addEventListener("resize", () => {
+  if (currentResult) {
+    drawGraph(currentResult);
+  }
+});
+
+loadRandomDemo();
+runInterpolation();
+
+function loadRandomDemo() {
+  const demos = [
+    {
+      mode: "points",
+      points: "-3, -17\n-1, 1\n0, 1\n2, 7",
+    },
+    {
+      mode: "xfunc",
+      xValues: "-2\n-1\n0\n1\n2",
+      func: "sin(x) + x^2 / 3",
+    },
+    {
+      mode: "funcauto",
+      func: "exp(x / 3) - cos(2*x)",
+      start: "-2",
+      end: "2",
+      count: "7",
+      type: "chebyshev",
+    },
+  ];
+
+  const demo = demos[Math.floor(Math.random() * demos.length)];
+  activateMode(demo.mode);
+
+  if (demo.points) {
+    document.getElementById("pointsInput").value = demo.points;
+  }
+  if (demo.xValues) {
+    document.getElementById("xValuesInput").value = demo.xValues;
+  }
+  if (demo.func) {
+    document.getElementById("sampledFunctionInput").value = demo.func;
+    document.getElementById("autoFunctionInput").value = demo.func;
+  }
+  if (demo.start) {
+    document.getElementById("intervalStart").value = demo.start;
+  }
+  if (demo.end) {
+    document.getElementById("intervalEnd").value = demo.end;
+  }
+  if (demo.count) {
+    document.getElementById("nodeCount").value = demo.count;
+  }
+  if (demo.type) {
+    document.getElementById("nodeType").value = demo.type;
+  }
+}
+
+function activateMode(mode) {
+  modeButtons.forEach((button) => button.classList.toggle("active", button.dataset.mode === mode));
+  modePanels.forEach((panel) => panel.classList.toggle("active", panel.dataset.panel === mode));
+}
+
+function runInterpolation() {
+  try {
+    const selectedMethods = [document.querySelector(".method-tab.active").dataset.method];
+    if (!selectedMethods.length) {
+      throw new Error("Select at least one interpolation method.");
+    }
+
+    const mode = document.querySelector(".mode-btn.active").dataset.mode;
+    const dataset = buildDataset(mode);
+    validateDataset(dataset.points);
+
+    const methods = {};
+    for (const method of selectedMethods) {
+      methods[method] = computeMethod(method, dataset.points);
+    }
+
+    currentResult = {
+      ...dataset,
+      methods,
+      representative: methods[selectedMethods[0]],
+    };
+
+    renderResults(currentResult);
+    drawGraph(currentResult);
+    setStatus(`Successfully computed an interpolating polynomial of degree ${dataset.points.length - 1} using ${selectedMethods.length} selected method(s).`);
+  } catch (error) {
+    setStatus(error.message, true);
+    summaryCards.innerHTML = "";
+    methodResults.innerHTML = "";
+    clearGraph();
+  }
+}
+
+function buildDataset(mode) {
+  if (mode === "points") {
+    return {
+      sourceMode: "Points",
+      points: parsePoints(document.getElementById("pointsInput").value),
+      actualFunction: null,
+      functionLabel: "Not supplied",
+    };
+  }
+
+  if (mode === "xfunc") {
+    const xs = parseNumberList(document.getElementById("xValuesInput").value);
+    const expr = document.getElementById("sampledFunctionInput").value.trim();
+    const evaluator = createEvaluator(expr);
+    return {
+      sourceMode: "x Values + Function",
+      points: xs.map((x) => ({ x, y: evaluator(x) })),
+      actualFunction: evaluator,
+      functionLabel: expr,
+    };
+  }
+
+  const expr = document.getElementById("autoFunctionInput").value.trim();
+  const evaluator = createEvaluator(expr);
+  const start = parseNumber(document.getElementById("intervalStart").value);
+  const end = parseNumber(document.getElementById("intervalEnd").value);
+  const count = Number.parseInt(document.getElementById("nodeCount").value, 10);
+  const type = document.getElementById("nodeType").value;
+
+  if (!Number.isFinite(count) || count < 2) {
+    throw new Error("Choose at least 2 nodes.");
+  }
+  if (count > 300) {
+    throw new Error("Too many nodes may freeze the browser. Use 300 or fewer nodes for smooth performance.");
+  }
+  if (Math.abs(end - start) < EPS) {
+    throw new Error("Interval start and end must be different.");
+  }
+
+  const xs = type === "chebyshev"
+    ? generateChebyshevNodes(start, end, count)
+    : generateEquallySpacedNodes(start, end, count);
+
+  return {
+    sourceMode: `Function + Auto Nodes (${type})`,
+    points: xs.map((x) => ({ x, y: evaluator(x) })),
+    actualFunction: evaluator,
+    functionLabel: expr,
+  };
+}
+
+function parsePoints(text) {
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  if (!lines.length) {
+    throw new Error("Enter at least two points.");
+  }
+
+  return lines.map((line, index) => {
+    const parts = line.split(/[,\s]+/).filter(Boolean);
+    if (parts.length !== 2) {
+      throw new Error(`Point line ${index + 1} must contain exactly two numbers.`);
+    }
+    return { x: parseNumber(parts[0]), y: parseNumber(parts[1]) };
+  });
+}
+
+function parseNumberList(text) {
+  const values = text.split(/[\s,]+/).map((item) => item.trim()).filter(Boolean);
+  if (values.length < 2) {
+    throw new Error("Enter at least two x-values.");
+  }
+  return values.map(parseNumber);
+}
+
+function parseNumber(raw) {
+  const value = Number(raw);
+  if (!Number.isFinite(value)) {
+    throw new Error(`Invalid numeric input: ${raw}`);
+  }
+  return value;
+}
+
+function validateDataset(points) {
+  if (points.length < 2) {
+    throw new Error("At least two points are required.");
+  }
+
+  const seen = new Set();
+  points.forEach(({ x, y }) => {
+    const key = x.toPrecision(15);
+    if (seen.has(key)) {
+      throw new Error("Duplicate x-values detected. Interpolation needs distinct x-values.");
+    }
+    seen.add(key);
+    if (!Number.isFinite(y)) {
+      throw new Error("One of the computed y-values is not finite. Check the function and inputs.");
+    }
+  });
+}
+
+
+function normalizeExpression(expression) {
+  return expression
+    .replace(/\s+/g, "")
+    .replace(/(\d)([a-zA-Z(])/g, "$1*$2")
+    .replace(/([x)])(\d)/g, "$1*$2")
+    .replace(/([x)])([a-zA-Z(])/g, "$1*$2")
+    .replace(/\^/g, "**")
+    .replace(/\bln\(/gi, "log(")
+    .replace(/\bpi\b/gi, "PI")
+    .replace(/\be\b/g, "E");
+}
+
+function createEvaluator(expression) {
+  if (!expression) {
+    throw new Error("Enter a function expression.");
+  }
+
+  const prepared = expression
+    .replace(/\^/g, "**")
+    .replace(/(\d)(x|PI|E|sin|cos|tan|log|ln|exp|sqrt|abs|pow)/gi, "$1*$2")
+    .replace(/\bpi\b/gi, "PI")
+    .replace(/\be\b/g, "E");
+
+  const body = `
+    const { sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, log, exp, sqrt, abs, floor, ceil, round, min, max, pow, PI, E } = Math;
+    const ln = Math.log;
+    const sec = (v) => 1 / Math.cos(v);
+    const csc = (v) => 1 / Math.sin(v);
+    const cot = (v) => 1 / Math.tan(v);
+    return ${prepared};
+  `;
+
+  let fn;
+  try {
+    fn = new Function("x", body);
+  } catch {
+    throw new Error("The function expression could not be parsed. Examples accepted: 2x+1, 3(x+1), sin(x), cos(x), exp(x), ln(x), log(x), sqrt(x), pi, and e.");
+  }
+
+  return (x) => {
+    const value = fn(x);
+    if (!Number.isFinite(value)) {
+      throw new Error(`Function evaluation failed near x = ${formatNumber(x)}.`);
+    }
+    return value;
+  };
+}
+
+function generateEquallySpacedNodes(start, end, count) {
+  const nodes = [];
+  for (let i = 0; i < count; i += 1) {
+    nodes.push(start + ((end - start) * i) / (count - 1));
+  }
+  return nodes;
+}
+
+function generateChebyshevNodes(start, end, count) {
+  const mid = (start + end) / 2;
+  const radius = (end - start) / 2;
+  const nodes = [];
+  for (let k = 0; k < count; k += 1) {
+    const angle = ((2 * k + 1) * Math.PI) / (2 * count);
+    nodes.push(mid + radius * Math.cos(angle));
+  }
+  return nodes.sort((a, b) => a - b);
+}
+
+function computeMethod(method, points) {
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const degree = points.length - 1;
+
+  if (method === "lagrange") {
+    const coefficients = lagrangeCoefficients(xs, ys);
+    return {
+      name: "Lagrange Form",
+      tag: "Basis polynomial construction",
+      degree,
+      coefficients,
+      expanded: polynomialToString(coefficients),
+      evaluator: createPolynomialEvaluator(coefficients),
+      details: {
+        form: lagrangeExpression(xs, ys),
+        nodes: xs,
+      },
+    };
+  }
+
+  if (method === "newton") {
+    const { dividedDifferences, coefficients } = newtonInterpolation(xs, ys);
+    return {
+      name: "Newton Divided Differences",
+      tag: "Incremental interpolation",
+      degree,
+      coefficients,
+      expanded: polynomialToString(coefficients),
+      evaluator: createPolynomialEvaluator(coefficients),
+      details: {
+        form: newtonExpression(xs, dividedDifferences),
+        table: dividedDifferenceTable(xs, ys),
+      },
+    };
+  }
+
+  const { coefficients, matrix } = vandermondeInterpolation(xs, ys);
+  return {
+    name: "Vandermonde System",
+    tag: "Linear system approach",
+    degree,
+    coefficients,
+    expanded: polynomialToString(coefficients),
+    evaluator: createPolynomialEvaluator(coefficients),
+    details: {
+      form: polynomialToString(coefficients),
+      matrix,
+    },
+  };
+}
+
+function lagrangeCoefficients(xs, ys) {
+  let result = [0];
+  for (let i = 0; i < xs.length; i += 1) {
+    let basis = [1];
+    let denom = 1;
+    for (let j = 0; j < xs.length; j += 1) {
+      if (i === j) continue;
+      basis = multiplyPoly(basis, [-xs[j], 1]);
+      denom *= xs[i] - xs[j];
+    }
+    const scaled = scalePoly(basis, ys[i] / denom);
+    result = addPoly(result, scaled);
+  }
+  return trimPoly(result);
+}
+
+function newtonInterpolation(xs, ys) {
+  const n = xs.length;
+  const dd = ys.slice();
+  const coeffs = [dd[0]];
+  for (let order = 1; order < n; order += 1) {
+    for (let i = n - 1; i >= order; i -= 1) {
+      dd[i] = (dd[i] - dd[i - 1]) / (xs[i] - xs[i - order]);
+    }
+    coeffs.push(dd[order]);
+  }
+
+  let expanded = [coeffs[0]];
+  let factor = [1];
+  for (let i = 1; i < coeffs.length; i += 1) {
+    factor = multiplyPoly(factor, [-xs[i - 1], 1]);
+    expanded = addPoly(expanded, scalePoly(factor, coeffs[i]));
+  }
+
+  return {
+    dividedDifferences: coeffs,
+    coefficients: trimPoly(expanded),
+  };
+}
+
+function vandermondeInterpolation(xs, ys) {
+  const n = xs.length;
+  const matrix = xs.map((x, row) => {
+    const values = [];
+    for (let power = 0; power < n; power += 1) {
+      values.push(x ** power);
+    }
+    values.push(ys[row]);
+    return values;
+  });
+
+  const solved = gaussianElimination(matrix.map((row) => row.slice()));
+  return {
+    coefficients: trimPoly(solved),
+    matrix,
+  };
+}
+
+function gaussianElimination(augmented) {
+  const n = augmented.length;
+  for (let col = 0; col < n; col += 1) {
+    let pivotRow = col;
+    for (let row = col + 1; row < n; row += 1) {
+      if (Math.abs(augmented[row][col]) > Math.abs(augmented[pivotRow][col])) {
+        pivotRow = row;
+      }
+    }
+    if (Math.abs(augmented[pivotRow][col]) < EPS) {
+      throw new Error("The Vandermonde matrix became singular. Check whether x-values are distinct.");
+    }
+    [augmented[col], augmented[pivotRow]] = [augmented[pivotRow], augmented[col]];
+
+    const pivot = augmented[col][col];
+    for (let c = col; c <= n; c += 1) {
+      augmented[col][c] /= pivot;
+    }
+
+    for (let row = 0; row < n; row += 1) {
+      if (row === col) continue;
+      const factor = augmented[row][col];
+      for (let c = col; c <= n; c += 1) {
+        augmented[row][c] -= factor * augmented[col][c];
+      }
+    }
+  }
+  return augmented.map((row) => row[n]);
+}
+
+function dividedDifferenceTable(xs, ys) {
+  const n = xs.length;
+  const table = Array.from({ length: n }, () => Array(n).fill(""));
+  for (let i = 0; i < n; i += 1) {
+    table[i][0] = ys[i];
+  }
+  for (let order = 1; order < n; order += 1) {
+    for (let row = 0; row < n - order; row += 1) {
+      table[row][order] = (table[row + 1][order - 1] - table[row][order - 1]) / (xs[row + order] - xs[row]);
+    }
+  }
+  return table;
+}
+
+function lagrangeExpression(xs, ys) {
+  return ys.map((y, i) => {
+    const numerator = xs.map((xj, j) => (i === j ? null : `(x - ${formatNumber(xj)})`)).filter(Boolean).join("");
+    const denominator = xs.reduce((acc, xj, j) => (i === j ? acc : `${acc}(${formatNumber(xs[i] - xj)})`), "");
+    return `${formatNumber(y)} * [${numerator || "1"} / ${denominator || "1"}]`;
+  }).join(" + ");
+}
+
+function newtonExpression(xs, coeffs) {
+  return coeffs.map((coef, i) => {
+    const factors = [];
+    for (let j = 0; j < i; j += 1) {
+      factors.push(`(x - ${formatNumber(xs[j])})`);
+    }
+    return `${formatNumber(coef)}${factors.length ? " * " : ""}${factors.join(" * ")}`;
+  }).join(" + ");
+}
+
+function createPolynomialEvaluator(coefficients) {
+  return (x) => {
+    let total = 0;
+    for (let i = coefficients.length - 1; i >= 0; i -= 1) {
+      total = total * x + coefficients[i];
+    }
+    return total;
+  };
+}
+
+function addPoly(a, b) {
+  const length = Math.max(a.length, b.length);
+  const out = Array(length).fill(0);
+  for (let i = 0; i < length; i += 1) {
+    out[i] = (a[i] || 0) + (b[i] || 0);
+  }
+  return out;
+}
+
+function scalePoly(poly, scalar) {
+  return poly.map((value) => value * scalar);
+}
+
+function multiplyPoly(a, b) {
+  const out = Array(a.length + b.length - 1).fill(0);
+  for (let i = 0; i < a.length; i += 1) {
+    for (let j = 0; j < b.length; j += 1) {
+      out[i + j] += a[i] * b[j];
+    }
+  }
+  return out;
+}
+
+function trimPoly(poly) {
+  const result = poly.slice();
+  while (result.length > 1 && Math.abs(result[result.length - 1]) < EPS) {
+    result.pop();
+  }
+  return result.map((value) => (Math.abs(value) < EPS ? 0 : value));
+}
+
+function polynomialToString(coefficients) {
+  const pieces = [];
+  for (let power = coefficients.length - 1; power >= 0; power -= 1) {
+    const coefficient = coefficients[power];
+    if (Math.abs(coefficient) < EPS) continue;
+
+    const sign = coefficient < 0 ? "-" : "+";
+    const absCoeff = Math.abs(coefficient);
+    let body = "";
+
+    if (power === 0) {
+      body = formatNumber(absCoeff);
+    } else if (power === 1) {
+      body = `${absCoeff === 1 ? "" : formatNumber(absCoeff)}x`;
+    } else {
+      body = `${absCoeff === 1 ? "" : formatNumber(absCoeff)}x^${power}`;
+    }
+
+    if (!pieces.length) {
+      pieces.push(`${coefficient < 0 ? "-" : ""}${body}`);
+    } else {
+      pieces.push(`${sign} ${body}`);
+    }
+  }
+  return pieces.length ? pieces.join(" ") : "0";
+}
+
+function renderResults(result) {
+  const degree = result.points.length - 1;
+  const xs = result.points.map((point) => point.x);
+  const span = Math.max(...xs) - Math.min(...xs);
+  const coeffs = result.representative.coefficients;
+
+  summaryCards.innerHTML = `
+    <article class="summary-card">
+      <span>Input mode</span>
+      <strong>${escapeHtml(result.sourceMode)}</strong>
+    </article>
+    <article class="summary-card">
+      <span>Number of Points</span>
+      <strong>${result.points.length}</strong>
+    </article>
+    <article class="summary-card">
+      <span>Polynomial Degree</span>
+      <strong>${degree}</strong>
+    </article>
+    <article class="summary-card">
+      <span>X-Range</span>
+      <strong>${formatNumber(Math.min(...xs))} to ${formatNumber(Math.max(...xs))}</strong>
+    </article>
+    <article class="summary-card">
+      <span>Function supplied</span>
+      <strong>${escapeHtml(result.functionLabel)}</strong>
+    </article>
+    <article class="summary-card">
+      <span>Leading Coefficient</span>
+      <strong>${formatNumber(coeffs[coeffs.length - 1] || 0)}</strong>
+    </article>
+  `;
+
+  methodResults.innerHTML = Object.values(result.methods).map((method) => {
+    const sharedStats = `
+      <div class="stats-grid">
+        <div><strong>Degree</strong><br>${method.degree}</div>
+        <div><strong>Interpolates all nodes</strong><br>Yes</div>
+        <div><strong>Input Span</strong><br>${formatNumber(span)}</div>
+        <div><strong>Constant Term</strong><br>${formatNumber(method.coefficients[0] || 0)}</div>
+      </div>
+    `;
+
+    if (method.name === "Newton Divided Differences") {
+      return `
+        <article class="result-card">
+          <span class="pill">${method.tag}</span>
+          <h3>${method.name}</h3>
+          <div class="poly-block">Expanded: P(x) = ${escapeHtml(method.expanded)}</div>
+          <div class="poly-block">Newton form: P(x) = ${escapeHtml(method.details.form)}</div>
+          ${sharedStats}
+          <div class="table-scroll">
+            ${renderDividedDifferenceTable(result.points, method.details.table)}
+          </div>
+        </article>
+      `;
+    }
+
+    if (method.name === "Lagrange Form") {
+      return `
+        <article class="result-card">
+          <span class="pill">${method.tag}</span>
+          <h3>${method.name}</h3>
+          <div class="poly-block">Expanded: P(x) = ${escapeHtml(method.expanded)}</div>
+          <div class="poly-block">Lagrange form: P(x) = ${escapeHtml(method.details.form)}</div>
+          ${sharedStats}
+        </article>
+      `;
+    }
+
+    return `
+      <article class="result-card">
+        <span class="pill">${method.tag}</span>
+        <h3>${method.name}</h3>
+        <div class="poly-block">P(x) = ${escapeHtml(method.expanded)}</div>
+        ${sharedStats}
+        <div class="table-scroll">${renderVandermondeMatrix(method.details.matrix)}</div>
+      </article>
+    `;
+  }).join("");
+}
+
+function renderDividedDifferenceTable(points, table) {
+  const headers = ["x", "f[x]"];
+  for (let i = 1; i < points.length; i += 1) {
+    headers.push(`Order ${i}`);
+  }
+  const head = headers.map((header) => `<th>${header}</th>`).join("");
+  const rows = points.map((point, rowIndex) => {
+    const cells = [`<td>${formatNumber(point.x)}</td>`];
+    for (let col = 0; col < points.length; col += 1) {
+      const value = table[rowIndex][col];
+      cells.push(`<td>${value === "" ? "" : formatNumber(value)}</td>`);
+    }
+    return `<tr>${cells.join("")}</tr>`;
+  }).join("");
+  return `<table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderVandermondeMatrix(matrix) {
+  const size = matrix.length;
+  const headers = [];
+  for (let i = 0; i < size; i += 1) {
+    headers.push(`<th>x^${i}</th>`);
+  }
+  headers.push("<th>y</th>");
+  const rows = matrix.map((row) => `<tr>${row.map((value) => `<td>${formatNumber(value)}</td>`).join("")}</tr>`).join("");
+  return `<table><thead><tr>${headers.join("")}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function drawGraph(result) {
+  const canvas = graphCanvas;
+  const rect = canvas.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(rect.width * ratio);
+  canvas.height = Math.floor(Math.max(360, rect.width * 0.48) * ratio);
+
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  const width = rect.width;
+  const height = Math.max(360, rect.width * 0.48);
+  ctx.clearRect(0, 0, width, height);
+
+  const points = result.points;
+  const xs = points.map((point) => point.x);
+  let minX = Math.min(...xs);
+  let maxX = Math.max(...xs);
+  const padX = Math.max(1, (maxX - minX) * 0.18 || 1);
+  minX -= padX;
+  maxX += padX;
+
+  const polynomial = result.representative.evaluator;
+  const sampleCount = Math.max(160, Math.floor(width / 5));
+  const samples = [];
+  for (let i = 0; i < sampleCount; i += 1) {
+    const x = minX + ((maxX - minX) * i) / (sampleCount - 1);
+    let actualValue = null;
+    if (result.actualFunction) {
+      try {
+        actualValue = result.actualFunction(x);
+      } catch {
+        actualValue = null;
+      }
+    }
+    samples.push({ x, poly: polynomial(x), actual: actualValue });
+  }
+
+  const yValues = points.map((point) => point.y);
+  samples.forEach((sample) => {
+    if (Number.isFinite(sample.poly)) yValues.push(sample.poly);
+    if (Number.isFinite(sample.actual)) yValues.push(sample.actual);
+  });
+
+  let minY = Math.min(...yValues);
+  let maxY = Math.max(...yValues);
+  const padY = Math.max(1, (maxY - minY) * 0.16 || 1);
+  minY -= padY;
+  maxY += padY;
+
+  const plot = {
+    left: 66,
+    right: width - 24,
+    top: 26,
+    bottom: height - 50,
+  };
+
+  const toCanvasX = (x) => plot.left + ((x - minX) / (maxX - minX || 1)) * (plot.right - plot.left);
+  const toCanvasY = (y) => plot.bottom - ((y - minY) / (maxY - minY || 1)) * (plot.bottom - plot.top);
+
+  drawGrid(ctx, plot, minX, maxX, minY, maxY, toCanvasX, toCanvasY);
+  drawAxes(ctx, plot, minX, maxX, minY, maxY, toCanvasX, toCanvasY);
+  drawLine(ctx, samples, "actual", toCanvasX, toCanvasY, "#cc8b1d", 2.5, [8, 8]);
+  drawLine(ctx, samples, "poly", toCanvasX, toCanvasY, "#1640d6", 3.2, []);
+  drawPoints(ctx, points, toCanvasX, toCanvasY);
+
+  legend.innerHTML = [
+    legendItem("#1640d6", "Interpolating polynomial"),
+    result.actualFunction ? legendItem("#cc8b1d", `Actual function: ${escapeHtml(result.functionLabel)}`) : "",
+    legendItem("#c24568", "Interpolation nodes"),
+  ].join("");
+}
+
+function drawGrid(ctx, plot, minX, maxX, minY, maxY, toCanvasX, toCanvasY) {
+  ctx.save();
+  ctx.strokeStyle = "rgba(30, 36, 48, 0.08)";
+  ctx.lineWidth = 1;
+  ctx.fillStyle = "#69707d";
+  ctx.font = '12px Consolas, "Courier New", monospace';
+
+  const xTicks = 6;
+  const yTicks = 6;
+  for (let i = 0; i <= xTicks; i += 1) {
+    const x = minX + ((maxX - minX) * i) / xTicks;
+    const cx = toCanvasX(x);
+    ctx.beginPath();
+    ctx.moveTo(cx, plot.top);
+    ctx.lineTo(cx, plot.bottom);
+    ctx.stroke();
+    ctx.fillText(formatNumber(x), cx - 20, plot.bottom + 22);
+  }
+
+  for (let i = 0; i <= yTicks; i += 1) {
+    const y = minY + ((maxY - minY) * i) / yTicks;
+    const cy = toCanvasY(y);
+    ctx.beginPath();
+    ctx.moveTo(plot.left, cy);
+    ctx.lineTo(plot.right, cy);
+    ctx.stroke();
+    ctx.fillText(formatNumber(y), 8, cy + 4);
+  }
+  ctx.restore();
+}
+
+function drawAxes(ctx, plot, minX, maxX, minY, maxY, toCanvasX, toCanvasY) {
+  ctx.save();
+  ctx.strokeStyle = "rgba(30, 36, 48, 0.38)";
+  ctx.lineWidth = 1.4;
+
+  if (minY <= 0 && maxY >= 0) {
+    const y0 = toCanvasY(0);
+    ctx.beginPath();
+    ctx.moveTo(plot.left, y0);
+    ctx.lineTo(plot.right, y0);
+    ctx.stroke();
+  }
+
+  if (minX <= 0 && maxX >= 0) {
+    const x0 = toCanvasX(0);
+    ctx.beginPath();
+    ctx.moveTo(x0, plot.top);
+    ctx.lineTo(x0, plot.bottom);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawLine(ctx, samples, key, toCanvasX, toCanvasY, color, width, dash) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.setLineDash(dash);
+  ctx.beginPath();
+
+  let drawing = false;
+  samples.forEach((sample) => {
+    if (!Number.isFinite(sample[key])) {
+      drawing = false;
+      return;
+    }
+
+    const x = toCanvasX(sample.x);
+    const y = toCanvasY(sample[key]);
+    if (!drawing) {
+      ctx.moveTo(x, y);
+      drawing = true;
+    } else {
+      ctx.lineTo(x, y);
+    }
+  });
+
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPoints(ctx, points, toCanvasX, toCanvasY) {
+  ctx.save();
+  points.forEach((point) => {
+    ctx.beginPath();
+    ctx.fillStyle = "#c24568";
+    ctx.arc(toCanvasX(point.x), toCanvasY(point.y), 4.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function clearGraph() {
+  const ctx = graphCanvas.getContext("2d");
+  ctx.clearRect(0, 0, graphCanvas.width, graphCanvas.height);
+  legend.innerHTML = "";
+}
+
+function legendItem(color, label) {
+  return `<div class="legend-item"><span class="swatch" style="background:${color}"></span><span>${label}</span></div>`;
+}
+
+function formatNumber(value) {
+  if (!Number.isFinite(value)) return "NaN";
+  if (value === 0) return "0";
+  const abs = Math.abs(value);
+  if (abs >= 1e6 || abs < 1e-4) {
+    return value.toExponential(8).replace(/\.?0+e/, "e");
+  }
+  return Number.parseFloat(value.toPrecision(12)).toString();
+}
+
+function setStatus(message, isError = false) {
+  statusBox.textContent = message;
+  statusBox.classList.toggle("error", isError);
+}
+
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+  </script>
+</body>
+</html>
